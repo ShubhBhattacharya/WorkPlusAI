@@ -1,0 +1,25 @@
+# Local development PostgreSQL service for WorkPlus AI.
+# Requires a local `.env` file copied from `.env.example` with local-only values.
+# Do NOT use this compose file or its credentials in production.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: workplus-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-workplus_dev}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in local .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in local .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - workplus_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  workplus_postgres_data:
