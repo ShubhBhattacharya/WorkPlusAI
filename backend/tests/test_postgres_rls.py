@@ -329,11 +329,20 @@ def pg_seeded_orgs(pg_owner_engine: Engine) -> Generator[dict[str, object], None
         yield data
     finally:
         with owner_session_cls() as cleanup:
-            for org_id in (data["org_a_id"], data["org_b_id"]):
-                cleanup.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": org_id})
-            for user_id in (data["user_a_id"], data["user_b_id"]):
-                cleanup.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})
-            cleanup.commit()
+            # `audit_logs` has an unconditional immutability trigger (`42501`).
+            # Only the owner teardown in this disposable local test DB temporarily
+            # disables the trigger to remove synthetic test fixture rows cleanly.
+            cleanup.execute(text("ALTER TABLE audit_logs DISABLE TRIGGER trg_audit_logs_immutable"))
+            try:
+                for org_id in (data["org_a_id"], data["org_b_id"]):
+                    cleanup.execute(text("DELETE FROM audit_logs WHERE organization_id = :id"), {"id": org_id})
+                    cleanup.execute(text("DELETE FROM organizations WHERE id = :id"), {"id": org_id})
+                for user_id in (data["user_a_id"], data["user_b_id"]):
+                    cleanup.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})
+                cleanup.commit()
+            finally:
+                cleanup.execute(text("ALTER TABLE audit_logs ENABLE TRIGGER trg_audit_logs_immutable"))
+                cleanup.commit()
 
 
 @pytest.mark.postgres

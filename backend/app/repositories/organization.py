@@ -56,6 +56,7 @@ class UserRepository:
         self.session = session
 
     def create(self, **kwargs: object) -> User:
+        """Owner/bootstrap-only user creation until Phase 2B definer functions exist."""
         user = User(**kwargs)
         self.session.add(user)
         self.session.flush()

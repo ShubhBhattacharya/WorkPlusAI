@@ -40,6 +40,7 @@ class Department(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
     __tablename__ = "departments"
     __table_args__ = (
         UniqueConstraint("organization_id", "name", name="org_name"),
+        UniqueConstraint("organization_id", "id", name="org_id"),
     )
 
     name: Mapped[str] = mapped_column(String(150), nullable=False)
@@ -67,6 +68,7 @@ class Project(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
     __tablename__ = "projects"
     __table_args__ = (
         UniqueConstraint("organization_id", "name", name="org_name"),
+        UniqueConstraint("organization_id", "id", name="org_id"),
         Index("ix_projects_org_status", "organization_id", "status"),
     )
 
@@ -108,6 +110,7 @@ class Task(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
 
     __tablename__ = "tasks"
     __table_args__ = (
+        UniqueConstraint("organization_id", "id", name="org_id"),
         Index("ix_tasks_org_status", "organization_id", "status"),
         Index("ix_tasks_org_assignee", "organization_id", "assignee_user_id"),
     )

@@ -87,6 +87,7 @@ class WebsiteScan(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
 
     __tablename__ = "website_scans"
     __table_args__ = (
+        UniqueConstraint("organization_id", "id", name="org_id"),
         Index("ix_website_scans_org_status", "organization_id", "status"),
     )
 

@@ -2,7 +2,8 @@
 
 Reads owner connection (`MIGRATION_DATABASE_URL`) and runtime credentials
 (`RUNTIME_DB_USER`, `RUNTIME_DB_PASSWORD`) from the environment or local `.env`.
-Never logs or prints passwords.
+Applies the exact least-privilege allow-list shared with migration
+`0003_runtime_privileges`. Never logs or prints passwords.
 """
 
 from __future__ import annotations
@@ -36,34 +37,34 @@ def main() -> None:
 
     with connect(_psycopg_dsn(owner_url), autocommit=True) as conn:
         with conn.cursor() as cur:
+            cur.execute("SELECT current_user")
+            owner_row = cur.fetchone()
+            owner_role = validate_role_name(str(owner_row[0])) if owner_row else None
+
             cur.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (runtime_user,))
             exists = cur.fetchone() is not None
 
-            if not exists:
-                cur.execute(
-                    sql.SQL(
-                        "CREATE ROLE {role} LOGIN PASSWORD {pwd} "
-                        "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS"
-                    ).format(
-                        role=sql.Identifier(runtime_user),
-                        pwd=sql.Literal(runtime_password),
-                    )
+            role_clause = (
+                "CREATE ROLE {role} LOGIN PASSWORD {pwd} "
+                "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS"
+                if not exists
+                else "ALTER ROLE {role} LOGIN PASSWORD {pwd} "
+                "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS"
+            )
+            cur.execute(
+                sql.SQL(role_clause).format(
+                    role=sql.Identifier(runtime_user),
+                    pwd=sql.Literal(runtime_password),
                 )
-            else:
-                cur.execute(
-                    sql.SQL(
-                        "ALTER ROLE {role} LOGIN PASSWORD {pwd} "
-                        "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS"
-                    ).format(
-                        role=sql.Identifier(runtime_user),
-                        pwd=sql.Literal(runtime_password),
-                    )
-                )
+            )
 
-            for stmt in build_runtime_role_grants_sql(runtime_user):
+            for stmt in build_runtime_role_grants_sql(runtime_user, owner_role=owner_role):
                 cur.execute(stmt)
 
-    print(f"Runtime role '{runtime_user}' configured (NOSUPERUSER, NOBYPASSRLS, least-privilege DML).")
+    print(
+        f"Runtime role '{runtime_user}' configured "
+        "(NOSUPERUSER, NOBYPASSRLS, explicit table/column allow-list)."
+    )
 
 
 if __name__ == "__main__":

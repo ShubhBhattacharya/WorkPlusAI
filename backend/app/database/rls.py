@@ -1,16 +1,14 @@
 """PostgreSQL Row-Level Security (RLS) policy definitions for WorkPlus AI.
 
-IMPORTANT SECURITY NOTICE:
-- These DDL statements establish defense-in-depth database policies for
-  PostgreSQL. They are NOT production-verified until:
-  1. Phase 2B authentication derives TenantContext from verified sessions/tokens.
-  2. Application runtime connects using a dedicated NON-SUPERUSER, non-BYPASSRLS
-     PostgreSQL role (distinct from the migration owner role).
-  3. Integration tests execute against a live PostgreSQL instance proving
-     cross-tenant reads/writes are blocked even without WHERE filters.
-- `users` is a global identity table (one user can belong to multiple
-  organizations via `memberships`); access to user rows must be mediated
-  through organization memberships at the service layer (Phase 2B).
+IMPORTANT SECURITY NOTICE (F-07):
+- Transaction-local custom GUCs (`app.current_organization_id`) are an
+  ISOLATION mechanism, NOT proof of authenticated identity.
+- In Phase 2B, authenticated identity and active membership verification will
+  derive `TenantContext` on the backend before setting transaction-local GUCs,
+  and tenant policies will be hardened further in migration `0008`.
+- `users` RLS (migration `0004_users_rls`) uses a single-hop membership lookup
+  against `memberships`. Because `memberships_tenant_isolation` inspects ONLY
+  `memberships.organization_id`, there is zero policy recursion.
 """
 
 from __future__ import annotations
@@ -38,16 +36,18 @@ TENANT_OWNED_TABLES: tuple[str, ...] = (
 # `organizations` isolates rows by comparing `id` instead of `organization_id`.
 ORGANIZATION_ROOT_TABLE = "organizations"
 
+# `users` is a global identity table isolated via membership existence.
+USERS_TABLE = "users"
+
+
+def _org_setting_expr() -> str:
+    return f"NULLIF(current_setting('{TENANT_CONTEXT_SETTING}', true), '')::uuid"
+
 
 def build_enable_rls_statements() -> list[str]:
-    """Return PostgreSQL DDL enabling and forcing RLS on all tenant tables.
-
-    All policies fail closed: when `app.current_organization_id` is unset or
-    empty, `NULLIF(..., '')` evaluates to NULL and matches zero rows.
-    """
+    """Return PostgreSQL DDL enabling and forcing RLS on tenant-root & tenant-owned tables."""
     statements: list[str] = []
-
-    org_expr = f"NULLIF(current_setting('{TENANT_CONTEXT_SETTING}', true), '')::uuid"
+    org_expr = _org_setting_expr()
 
     statements.append(f"ALTER TABLE {ORGANIZATION_ROOT_TABLE} ENABLE ROW LEVEL SECURITY;")
     statements.append(f"ALTER TABLE {ORGANIZATION_ROOT_TABLE} FORCE ROW LEVEL SECURITY;")
@@ -88,3 +88,33 @@ def build_disable_rls_statements() -> list[str]:
     statements.append(f"ALTER TABLE {ORGANIZATION_ROOT_TABLE} DISABLE ROW LEVEL SECURITY;")
 
     return statements
+
+
+def build_enable_users_rls_statements() -> list[str]:
+    """Return PostgreSQL DDL enabling non-recursive membership-scoped RLS on `users`."""
+    org_expr = _org_setting_expr()
+    membership_check = (
+        "EXISTS ("
+        "SELECT 1 FROM memberships m "
+        f"WHERE m.user_id = {USERS_TABLE}.id "
+        f"AND m.organization_id = {org_expr}"
+        ")"
+    )
+    return [
+        f"ALTER TABLE {USERS_TABLE} ENABLE ROW LEVEL SECURITY;",
+        f"ALTER TABLE {USERS_TABLE} FORCE ROW LEVEL SECURITY;",
+        f"CREATE POLICY users_select_in_tenant ON {USERS_TABLE} "
+        f"FOR SELECT USING ({membership_check});",
+        f"CREATE POLICY users_update_in_tenant ON {USERS_TABLE} "
+        f"FOR UPDATE USING ({membership_check}) WITH CHECK ({membership_check});",
+    ]
+
+
+def build_disable_users_rls_statements() -> list[str]:
+    """Return PostgreSQL DDL reverting `users` RLS for clean migration downgrade."""
+    return [
+        f"DROP POLICY IF EXISTS users_update_in_tenant ON {USERS_TABLE};",
+        f"DROP POLICY IF EXISTS users_select_in_tenant ON {USERS_TABLE};",
+        f"ALTER TABLE {USERS_TABLE} NO FORCE ROW LEVEL SECURITY;",
+        f"ALTER TABLE {USERS_TABLE} DISABLE ROW LEVEL SECURITY;",
+    ]

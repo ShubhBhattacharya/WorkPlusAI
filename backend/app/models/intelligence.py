@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text, Uuid
+from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.enums import (
@@ -33,6 +33,7 @@ class AiAnalysis(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
 
     __tablename__ = "ai_analyses"
     __table_args__ = (
+        UniqueConstraint("organization_id", "id", name="org_id"),
         Index("ix_ai_analyses_org_scope_status", "organization_id", "scope", "status"),
     )
 
@@ -100,6 +101,7 @@ class Recommendation(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base
 
     __tablename__ = "recommendations"
     __table_args__ = (
+        UniqueConstraint("organization_id", "id", name="org_id"),
         Index("ix_recommendations_org_status", "organization_id", "status"),
     )
 
