@@ -1,8 +1,8 @@
-# WorkPlus AI
+# WorkPlus AI (WorkPlusAI)
 
 **AI + Human Work Orchestration Platform**
 
-WorkPlus AI is an AI-powered platform designed to help IT and software companies manage daily work, analyze employee reports, understand project progress, and improve task planning.
+WorkPlus AI is an AI-powered work orchestration platform designed to help businesses—starting with IT and software companies—manage daily work, analyze employee reports, understand project progress, and improve task planning.
 
 ## Vision
 
@@ -34,6 +34,11 @@ Build a platform where employees, managers, and AI assistants work together to i
 - TypeScript
 - Vite
 - Tailwind CSS
+- React Router
+- TanStack Query
+- React Hook Form & Zod
+- Recharts
+- Lucide Icons
 
 ### Backend
 - Python
@@ -59,9 +64,15 @@ Important business rules, calculations, permissions, and approvals remain contro
 
 AI recommendations require the configured human approval process.
 
+## Project Structure
+
+- `frontend/` — React + TypeScript + Vite frontend application (Phase 1 UI foundation preview)
+- `backend/` — FastAPI backend service scaffold (`app/main.py`, `requirements.txt`)
+- Root documentation files — Product requirements, roadmap, roles, feature list, and acceptance criteria
+
 ## Project Status
 
-**Current stage:** Product documentation and initial setup.
+**Current stage:** Product documentation, initial FastAPI backend scaffold, and Phase 1 frontend foundation preview (unauthenticated, no backend integration connected yet).
 
 No production deployment is currently authorized.
 
