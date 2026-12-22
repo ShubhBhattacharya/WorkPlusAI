@@ -33,11 +33,15 @@ class Settings(BaseSettings):
     # Application startup and `/health` work without a live DB configured.
     DATABASE_URL: str | None = Field(default=None)
 
+    # Optional separate owner/migration URL so runtime DATABASE_URL can use a
+    # dedicated non-superuser, non-BYPASSRLS PostgreSQL role.
+    MIGRATION_DATABASE_URL: str | None = Field(default=None)
+
     DB_POOL_SIZE: int = Field(default=5, ge=1, le=50)
     DB_MAX_OVERFLOW: int = Field(default=10, ge=0, le=100)
     DB_ECHO: bool = False
 
-    @field_validator("DATABASE_URL")
+    @field_validator("DATABASE_URL", "MIGRATION_DATABASE_URL")
     @classmethod
     def validate_database_url(cls, value: str | None) -> str | None:
         if value is None:
@@ -70,6 +74,14 @@ class Settings(BaseSettings):
             return False
         placeholder_markers = ("REPLACE_WITH_", "CHANGE_ME")
         return not any(marker in self.DATABASE_URL for marker in placeholder_markers)
+
+    @property
+    def is_migration_database_configured(self) -> bool:
+        """Return True when a non-placeholder MIGRATION_DATABASE_URL is configured."""
+        if not self.MIGRATION_DATABASE_URL:
+            return False
+        placeholder_markers = ("REPLACE_WITH_", "CHANGE_ME")
+        return not any(marker in self.MIGRATION_DATABASE_URL for marker in placeholder_markers)
 
     @property
     def database_backend(self) -> str:

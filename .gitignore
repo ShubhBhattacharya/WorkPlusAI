@@ -31,3 +31,8 @@ Thumbs.db
 # Temporary files
 tmp/
 temp/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3

@@ -5,9 +5,27 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, JSON, MetaData, Uuid, func
+from enum import StrEnum
+
+from sqlalchemy import DateTime, Enum, ForeignKey, JSON, MetaData, Uuid, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
+
+
+def enum_column_type(enum_cls: type[StrEnum], *, constraint_name: str) -> Enum:
+    """Create a cross-dialect VARCHAR Enum storing lowercase `.value` strings.
+
+    Prevents SQLAlchemy's default behavior of storing UPPERCASE member names,
+    keeping ORM models aligned with Alembic CHECK constraints.
+    """
+    return Enum(
+        enum_cls,
+        native_enum=False,
+        length=32,
+        create_constraint=True,
+        name=constraint_name,
+        values_callable=lambda cls: [member.value for member in cls],
+    )
 
 # Deterministic constraint naming convention for Alembic migrations.
 NAMING_CONVENTION: dict[str, str] = {

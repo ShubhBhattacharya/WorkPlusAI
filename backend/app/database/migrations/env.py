@@ -25,6 +25,8 @@ def _resolve_database_url(*, allow_missing_for_offline: bool = False) -> str | N
         return ini_url.strip()
 
     settings = get_settings()
+    if settings.is_migration_database_configured and settings.MIGRATION_DATABASE_URL:
+        return settings.MIGRATION_DATABASE_URL
     if settings.is_database_configured and settings.DATABASE_URL:
         return settings.DATABASE_URL
 

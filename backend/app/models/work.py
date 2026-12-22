@@ -8,7 +8,6 @@ from uuid import UUID
 from sqlalchemy import (
     Date,
     DateTime,
-    Enum,
     ForeignKey,
     Index,
     String,
@@ -31,6 +30,7 @@ from app.database.base import (
     TenantOwnedMixin,
     TimestampMixin,
     UUIDPrimaryKeyMixin,
+    enum_column_type,
 )
 
 
@@ -86,7 +86,7 @@ class Project(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
         index=True,
     )
     status: Mapped[ProjectStatus] = mapped_column(
-        Enum(ProjectStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(ProjectStatus, constraint_name="status"),
         nullable=False,
         default=ProjectStatus.PLANNED,
     )
@@ -133,12 +133,12 @@ class Task(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
     title: Mapped[str] = mapped_column(String(250), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     status: Mapped[TaskStatus] = mapped_column(
-        Enum(TaskStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(TaskStatus, constraint_name="status"),
         nullable=False,
         default=TaskStatus.TODO,
     )
     priority: Mapped[TaskPriority] = mapped_column(
-        Enum(TaskPriority, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(TaskPriority, constraint_name="priority"),
         nullable=False,
         default=TaskPriority.MEDIUM,
     )
@@ -178,11 +178,11 @@ class TaskUpdate(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
         index=True,
     )
     previous_status: Mapped[TaskStatus | None] = mapped_column(
-        Enum(TaskStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(TaskStatus, constraint_name="previous_status"),
         nullable=True,
     )
     new_status: Mapped[TaskStatus | None] = mapped_column(
-        Enum(TaskStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(TaskStatus, constraint_name="new_status"),
         nullable=True,
     )
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -213,12 +213,12 @@ class DailyReport(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
     )
     report_date: Mapped[date] = mapped_column(Date, nullable=False)
     source_type: Mapped[ReportSourceType] = mapped_column(
-        Enum(ReportSourceType, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(ReportSourceType, constraint_name="source_type"),
         nullable=False,
         default=ReportSourceType.FORM,
     )
     status: Mapped[ReportStatus] = mapped_column(
-        Enum(ReportStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(ReportStatus, constraint_name="status"),
         nullable=False,
         default=ReportStatus.SUBMITTED,
     )

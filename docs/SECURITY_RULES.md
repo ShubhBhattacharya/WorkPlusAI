@@ -1,7 +1,7 @@
 # WorkPlus AI — Security Rules & Tenant Isolation Status
 
-**Phase:** 2A — Backend & Database Foundation  
-**Notice:** Tenant security is **NOT production-ready** until Phase 2B authentication, dedicated non-superuser PostgreSQL runtime roles, and live PostgreSQL RLS isolation tests are implemented and verified.
+**Phase:** 2A — Backend & Database Foundation (Hardened & Live-PG RLS Verified)  
+**Notice:** Tenant security is **NOT production-ready** until Phase 2B authentication, verified `TenantContext` derivation from signed sessions/tokens, and RBAC middleware are implemented and verified.
 
 ## 1. Core Security Principles
 
@@ -36,7 +36,7 @@
 | Secure user authentication (password hashing with Argon2id/bcrypt, sessions/JWT, logout, password reset) | Phase 2B | `users.password_hash` exists as nullable placeholder only |
 | Verified `TenantContext` derivation from authenticated membership | Phase 2B | Services currently accept caller-provided `TenantContext` for foundation testing |
 | RBAC permission enforcement middleware (`Owner`, `Admin`, `Manager`, `Team Leader`, `Employee`) | Phase 2B | Roles defined in `UserRole` enum matching `USER_ROLES.md` |
-| Dedicated non-superuser, non-`BYPASSRLS` PostgreSQL runtime role | Phase 2B | Superuser/table-owner connections without a restricted runtime role can bypass policies unless separated |
-| Live PostgreSQL RLS integration tests (no `WHERE` clause leak tests) | Phase 2B | Blocked in Phase 2A because Docker daemon / local PostgreSQL are not running |
+| Dedicated non-superuser, non-`BYPASSRLS` PostgreSQL runtime role | Phase 2A (local) / Phase 2B (env) | `workplus_app` verified locally (`NOSUPERUSER`, `NOBYPASSRLS`, non-owner, no `alembic_version` access); separate `MIGRATION_DATABASE_URL` supported |
+| Live PostgreSQL RLS integration tests (no `WHERE` clause leak tests) | **Verified — Phase 2A** | `7/7` passed in `backend/tests/test_postgres_rls.py` against `postgres:16-alpine` via Docker |
 | Rate limiting, security headers, CSRF/cookie policy, audit middleware | Phase 2B / Phase 8 | Required before pilot exposure |
 | External secret manager integration & encrypted integration credentials | Later phase | Only `secret_ref` placeholder column exists today |

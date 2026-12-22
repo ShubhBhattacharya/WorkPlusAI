@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from sqlalchemy import Boolean, Enum, ForeignKey, Index, String, UniqueConstraint, Uuid
+from sqlalchemy import Boolean, ForeignKey, Index, String, UniqueConstraint, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.enums import MembershipStatus, UserRole
@@ -14,6 +14,7 @@ from app.database.base import (
     TenantOwnedMixin,
     TimestampMixin,
     UUIDPrimaryKeyMixin,
+    enum_column_type,
 )
 
 
@@ -89,12 +90,12 @@ class Membership(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
         index=True,
     )
     role: Mapped[UserRole] = mapped_column(
-        Enum(UserRole, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(UserRole, constraint_name="role"),
         nullable=False,
         default=UserRole.EMPLOYEE,
     )
     status: Mapped[MembershipStatus] = mapped_column(
-        Enum(MembershipStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(MembershipStatus, constraint_name="status"),
         nullable=False,
         default=MembershipStatus.INVITED,
     )

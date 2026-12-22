@@ -64,6 +64,23 @@ def test_every_foreign_key_column_is_indexed() -> None:
     assert missing_indexes == []
 
 
+def test_enum_columns_use_lowercase_values_and_unique_names() -> None:
+    for table_name, table in Base.metadata.tables.items():
+        constraint_names: list[str] = []
+        for col in table.columns:
+            col_enums = getattr(col.type, "enums", None)
+            if col_enums is not None:
+                assert all(v == v.lower() for v in col_enums), (
+                    f"{table_name}.{col.name} enum stores non-lowercase values: {col_enums}"
+                )
+        for constraint in table.constraints:
+            if constraint.name:
+                constraint_names.append(str(constraint.name))
+        assert len(constraint_names) == len(set(constraint_names)), (
+            f"Duplicate constraint names on {table_name}: {constraint_names}"
+        )
+
+
 def test_every_table_has_uuid_pk_and_timestamps() -> None:
     for table_name, table in Base.metadata.tables.items():
         assert "id" in table.c, f"{table_name} missing id"

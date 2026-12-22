@@ -51,6 +51,10 @@ def test_cors_origins_parsing() -> None:
 
 def test_get_engine_raises_without_configured_database(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.setattr(
+        "app.database.session.get_settings",
+        lambda: Settings(_env_file=None),  # type: ignore[call-arg]
+    )
     get_engine.cache_clear()
     with pytest.raises(ConfigurationError):
         get_engine()

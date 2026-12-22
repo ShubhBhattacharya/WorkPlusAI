@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Date, DateTime, Enum, ForeignKey, Index, String, Text, Uuid
+from sqlalchemy import Date, DateTime, ForeignKey, Index, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.enums import (
@@ -24,6 +24,7 @@ from app.database.base import (
     TenantOwnedMixin,
     TimestampMixin,
     UUIDPrimaryKeyMixin,
+    enum_column_type,
 )
 
 
@@ -36,16 +37,16 @@ class AiAnalysis(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
     )
 
     scope: Mapped[AnalysisScope] = mapped_column(
-        Enum(AnalysisScope, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(AnalysisScope, constraint_name="scope"),
         nullable=False,
     )
     trigger_type: Mapped[AnalysisTriggerType] = mapped_column(
-        Enum(AnalysisTriggerType, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(AnalysisTriggerType, constraint_name="trigger_type"),
         nullable=False,
         default=AnalysisTriggerType.MANUAL,
     )
     status: Mapped[AnalysisStatus] = mapped_column(
-        Enum(AnalysisStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(AnalysisStatus, constraint_name="status"),
         nullable=False,
         default=AnalysisStatus.PENDING,
     )
@@ -83,7 +84,7 @@ class AiAnalysis(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
         JSONType, default=list, nullable=False
     )
     confidence: Mapped[ConfidenceLevel | None] = mapped_column(
-        Enum(ConfidenceLevel, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(ConfidenceLevel, constraint_name="confidence"),
         nullable=True,
     )
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -127,16 +128,16 @@ class Recommendation(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base
         JSONType, default=list, nullable=False
     )
     suggested_priority: Mapped[TaskPriority] = mapped_column(
-        Enum(TaskPriority, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(TaskPriority, constraint_name="suggested_priority"),
         nullable=False,
         default=TaskPriority.MEDIUM,
     )
     confidence: Mapped[ConfidenceLevel | None] = mapped_column(
-        Enum(ConfidenceLevel, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(ConfidenceLevel, constraint_name="confidence"),
         nullable=True,
     )
     status: Mapped[RecommendationStatus] = mapped_column(
-        Enum(RecommendationStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(RecommendationStatus, constraint_name="status"),
         nullable=False,
         default=RecommendationStatus.SUGGESTED,
     )
@@ -169,11 +170,11 @@ class Approval(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
         index=True,
     )
     decision: Mapped[ApprovalDecision] = mapped_column(
-        Enum(ApprovalDecision, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(ApprovalDecision, constraint_name="decision"),
         nullable=False,
     )
     approval_mode: Mapped[ApprovalMode] = mapped_column(
-        Enum(ApprovalMode, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(ApprovalMode, constraint_name="approval_mode"),
         nullable=False,
         default=ApprovalMode.INDIVIDUAL,
     )

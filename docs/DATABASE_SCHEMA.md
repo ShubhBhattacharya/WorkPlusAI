@@ -1,7 +1,7 @@
 # WorkPlus AI — Database Schema
 
 **Engine:** PostgreSQL 16+ (via SQLAlchemy 2 + Psycopg 3)  
-**Migration:** `backend/app/database/migrations/versions/0001_initial_schema.py`  
+**Migrations:** `0001_initial_schema` → `0002_task_updates_status_checks` (`head`)  
 **Total Tables:** 16 (`1` tenant root + `1` global identity + `14` tenant-owned)
 
 ## 1. Common Conventions
@@ -66,6 +66,9 @@ erDiagram
 
 ## 5. Verification Notes
 
-- **Verified:** All 16 tables, indexes, foreign keys, unique constraints, cascades, and CRUD paths verified via SQLAlchemy 2 + SQLite in-memory tests (with `PRAGMA foreign_keys=ON`).
-- **Verified offline:** PostgreSQL DDL including `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`, and `CREATE POLICY` generated cleanly via `alembic upgrade head --sql`.
-- **Not yet verified (requires running PostgreSQL):** Live `alembic upgrade head`, PostgreSQL-native `JSONB`/`TIMESTAMPTZ`/`UUID` execution, and runtime RLS isolation under a non-superuser role.
+- **Verified on SQLite in-memory tests:** All 16 tables, indexes, foreign keys, unique constraints, cascades, lowercase enum mappings, and CRUD paths (`PRAGMA foreign_keys=ON`).
+- **Verified live on PostgreSQL 16 (`postgres:16-alpine` via Docker Compose):**
+  - `alembic upgrade head` (`0001_initial_schema` → `0002_task_updates_status_checks`), `alembic downgrade base`, and second `alembic upgrade head` (reversibility & repeatability).
+  - Catalog audit confirmed 16 application tables (+ `alembic_version`), `0` missing FK indexes, `15` RLS policies enabled & forced, and `task_updates` status CHECK constraints (`ck_task_updates_previous_status`, `ck_task_updates_new_status`).
+  - Live RLS isolation tests under non-superuser, non-`BYPASSRLS`, non-owner runtime role `workplus_app`.
+- **Host note:** On this Windows machine, Windows Application Control blocks the host `psycopg_binary` DLL in `backend\.venv`; live PostgreSQL Python commands ran in a `python:3.12-slim` container on the `workplus_default` Docker network.

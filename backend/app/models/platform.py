@@ -8,7 +8,6 @@ from uuid import UUID
 from sqlalchemy import (
     Boolean,
     DateTime,
-    Enum,
     ForeignKey,
     Index,
     String,
@@ -30,6 +29,7 @@ from app.database.base import (
     TenantOwnedMixin,
     TimestampMixin,
     UUIDPrimaryKeyMixin,
+    enum_column_type,
 )
 
 
@@ -48,7 +48,7 @@ class Notification(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
         index=True,
     )
     notification_type: Mapped[NotificationType] = mapped_column(
-        Enum(NotificationType, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(NotificationType, constraint_name="notification_type"),
         nullable=False,
         default=NotificationType.SYSTEM,
     )
@@ -105,7 +105,7 @@ class WebsiteScan(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
     target_url: Mapped[str] = mapped_column(String(1024), nullable=False)
     authorization_confirmed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     status: Mapped[ScanStatus] = mapped_column(
-        Enum(ScanStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(ScanStatus, constraint_name="status"),
         nullable=False,
         default=ScanStatus.QUEUED,
     )
@@ -136,7 +136,7 @@ class ScanFinding(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
     )
     category: Mapped[str] = mapped_column(String(100), nullable=False)
     severity: Mapped[FindingSeverity] = mapped_column(
-        Enum(FindingSeverity, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(FindingSeverity, constraint_name="severity"),
         nullable=False,
         default=FindingSeverity.INFO,
     )
@@ -160,7 +160,7 @@ class Integration(UUIDPrimaryKeyMixin, TenantOwnedMixin, TimestampMixin, Base):
     display_name: Mapped[str] = mapped_column(String(150), nullable=False)
     category: Mapped[str] = mapped_column(String(80), nullable=False)
     status: Mapped[IntegrationStatus] = mapped_column(
-        Enum(IntegrationStatus, native_enum=False, length=32, create_constraint=True),
+        enum_column_type(IntegrationStatus, constraint_name="status"),
         nullable=False,
         default=IntegrationStatus.INACTIVE,
     )
